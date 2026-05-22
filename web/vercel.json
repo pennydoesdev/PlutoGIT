@@ -4,6 +4,10 @@
   "framework": "nextjs",
   "regions": ["iad1"],
   "env": {
+    "GITHUB_CLIENT_ID": "@plutogit-github-client-id",
+    "GITHUB_CLIENT_SECRET": "@plutogit-github-client-secret",
+    "NEXTAUTH_SECRET": "@plutogit-nextauth-secret",
+    "NEXTAUTH_URL": "@plutogit-nextauth-url",
     "GITHUB_TOKEN": "@plutogit-github-token",
     "GITHUB_COMMITTER_NAME": "@plutogit-committer-name",
     "GITHUB_COMMITTER_EMAIL": "@plutogit-committer-email"

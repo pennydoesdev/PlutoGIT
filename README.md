@@ -30,11 +30,12 @@ AI Model (Claude, GPT, Gemini…)
    - [Zed Editor](#zed-editor)
 6. [MCP Tools Reference](#mcp-tools-reference)
 7. [REST API Reference](#rest-api-reference)
-8. [Web Dashboard](#web-dashboard)
+8. [GitHub OAuth Setup](#github-oauth-setup)
+9. [Web Dashboard](#web-dashboard)
    - [Deploy to Vercel](#deploy-to-vercel)
    - [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages)
    - [Self-Host](#self-host)
-9. [GitHub Token & Permissions](#github-token--permissions)
+10. [GitHub Token & Permissions](#github-token--permissions)
 10. [Bulk Upload](#bulk-upload)
 11. [Organization Support](#organization-support)
 12. [Configuration Reference](#configuration-reference)
@@ -53,6 +54,7 @@ AI Model (Claude, GPT, Gemini…)
 | **All AI Clients** | Claude Desktop, Cursor, Windsurf, Continue.dev, Zed, and any MCP-compatible client |
 | **REST API** | Full HTTP API for models without native MCP support |
 | **Web Dashboard** | GUI for managing connections, repos, bulk uploads, and MCP config generation |
+| **GitHub OAuth** | Sign in with GitHub — no token pasting, token stays server-side |
 | **Org Support** | Works with personal repos and any GitHub organization |
 | **Fine-Grained Tokens** | Supports both classic PATs and fine-grained personal access tokens |
 | **Binary Files** | Push binary files as base64-encoded blobs |
@@ -612,6 +614,75 @@ GET /health
 ```json
 { "status": "ok", "service": "plutogit", "version": "1.0.0" }
 ```
+
+---
+
+## GitHub OAuth Setup
+
+The web dashboard uses **GitHub OAuth** for authentication. This means:
+- Users log in once with their GitHub account — no copy-pasting tokens into a UI.
+- The OAuth access token is stored in an encrypted server-side JWT cookie. It is **never** sent to the browser or logged.
+- The signed-in user's own token is used for all GitHub API operations, so actions are attributed to the right account.
+
+### Create a GitHub OAuth App
+
+1. Go to [github.com/settings/developers](https://github.com/settings/developers) → **OAuth Apps** → **New OAuth App**.
+
+2. Fill in the form:
+
+   | Field | Development | Production |
+   |-------|-------------|------------|
+   | Application name | `PlutoGIT (dev)` | `PlutoGIT` |
+   | Homepage URL | `http://localhost:3000` | `https://your-app.vercel.app` |
+   | Authorization callback URL | `http://localhost:3000/api/auth/callback/github` | `https://your-app.vercel.app/api/auth/callback/github` |
+
+3. Click **Register application**.
+
+4. Copy the **Client ID** and generate a **Client Secret**.
+
+5. Add them to `web/.env.local`:
+
+   ```env
+   GITHUB_CLIENT_ID=your_client_id_here
+   GITHUB_CLIENT_SECRET=your_client_secret_here
+   NEXTAUTH_SECRET=run_openssl_rand_hex_32
+   NEXTAUTH_URL=http://localhost:3000
+   ```
+
+6. Generate `NEXTAUTH_SECRET`:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+That's it. Restart the dev server and you'll see the GitHub sign-in page at `http://localhost:3000/login`.
+
+### OAuth vs. PAT
+
+| | GitHub OAuth | Personal Access Token |
+|--|---|---|
+| Setup | Create one OAuth App | Generate per user |
+| UX | Click "Sign in with GitHub" | Paste token into UI |
+| Token storage | Encrypted JWT cookie (server-only) | `.env` file |
+| Revocation | GitHub Settings → OAuth Apps | GitHub Settings → Tokens |
+| Multi-user | Yes — each user signs in with their own account | No — single shared token |
+| Recommended for | Web dashboard, shared deployments | MCP server (CLI mode) |
+
+### Scopes Requested
+
+| Scope | Reason |
+|-------|--------|
+| `repo` | Read/write all repositories (public + private) |
+| `read:org` | List organization memberships |
+| `user:email` | Read email for commit identity |
+
+### For Organization OAuth Apps
+
+If you want to allow multiple members of an organization to sign in:
+
+1. Create the OAuth App under the **organization** account (Settings → Developer settings).
+2. In org Settings → OAuth Application policy, approve the app.
+3. No code changes needed — the same flow works.
 
 ---
 

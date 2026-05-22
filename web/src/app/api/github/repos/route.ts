@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getGitHubToken } from "@/lib/config";
+import { resolveGitHubToken } from "@/lib/config";
 import { fetchRepos, fetchOrgs } from "@/lib/github";
 
 export async function GET(request: Request) {
   try {
-    const token = getGitHubToken();
+    const token = await resolveGitHubToken();
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type") ?? "repos";
 
@@ -16,9 +16,8 @@ export async function GET(request: Request) {
     const repos = await fetchRepos(token);
     return NextResponse.json({ success: true, data: repos });
   } catch (err: unknown) {
-    return NextResponse.json(
-      { success: false, error: (err as Error).message },
-      { status: 500 }
-    );
+    const message = (err as Error).message;
+    const status = message.includes("Not authenticated") ? 401 : 500;
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }

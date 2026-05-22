@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Octokit } from "@octokit/rest";
-import { getGitHubToken, getCommitterName, getCommitterEmail } from "@/lib/config";
+import { resolveGitHubToken, resolveCommitter } from "@/lib/config";
 
 interface FileEntry {
   path: string;
@@ -23,7 +23,9 @@ async function getDefaultBranch(octokit: Octokit, owner: string, repo: string): 
 
 export async function POST(request: NextRequest) {
   try {
-    const token = getGitHubToken();
+    const token = await resolveGitHubToken();
+    const { name: committerName, email: committerEmail } = await resolveCommitter();
+
     const body = (await request.json()) as PushRequest;
     const { owner, repo, files, message, branch: requestedBranch } = body;
 
@@ -36,8 +38,6 @@ export async function POST(request: NextRequest) {
 
     const octokit = new Octokit({ auth: token });
     const branch = requestedBranch ?? (await getDefaultBranch(octokit, owner, repo));
-    const committerName = getCommitterName();
-    const committerEmail = getCommitterEmail();
 
     // Get latest commit SHA on branch
     const { data: refData } = await octokit.git.getRef({ owner, repo, ref: `heads/${branch}` });
@@ -63,11 +63,16 @@ export async function POST(request: NextRequest) {
           });
           return { path: file.path, mode: "100644" as const, type: "blob" as const, sha: blob.sha };
         }
-        return { path: file.path, mode: "100644" as const, type: "blob" as const, content: file.content };
+        return {
+          path: file.path,
+          mode: "100644" as const,
+          type: "blob" as const,
+          content: file.content,
+        };
       })
     );
 
-    // Create tree, commit, and update ref
+    // Create tree, commit, update ref
     const { data: newTree } = await octokit.git.createTree({
       owner,
       repo,
@@ -98,9 +103,8 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    return NextResponse.json(
-      { success: false, error: (err as Error).message },
-      { status: 500 }
-    );
+    const message = (err as Error).message;
+    const status = message.includes("Not authenticated") ? 401 : 500;
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }
