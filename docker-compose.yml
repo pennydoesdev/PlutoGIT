@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PlutoGIT — Development / Single-server compose
+#
+# Usage:
+#   cp .env.docker.example .env.docker
+#   # Fill in .env.docker with your values
+#   docker compose --env-file .env.docker up --build
+#
+# Services:
+#   server  — MCP REST API         → http://localhost:3001
+#   web     — Next.js dashboard    → http://localhost:3000
+#
+# For production with HTTPS, use docker-compose.prod.yml on top:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     --env-file .env.docker up -d
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── PlutoGIT REST API + MCP server ─────────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: plutogit-server:latest
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+
+      # GitHub credentials
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GITHUB_COMMITTER_NAME: ${GITHUB_COMMITTER_NAME:-PlutoGIT Bot}
+      GITHUB_COMMITTER_EMAIL: ${GITHUB_COMMITTER_EMAIL:-plutogit@noreply.github.com}
+
+      # REST API security
+      API_SECRET: ${API_SECRET}
+      # Allow requests from the web service (internal) and the public URL
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+
+      # Rate limiting
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+
+    networks:
+      - plutogit
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Next.js Web Dashboard ───────────────────────────────────────────────────
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: plutogit-web:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+
+      # GitHub OAuth app credentials
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+
+      # NextAuth — must match the public URL users hit in their browser
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+
+      # Fallback GitHub token (used when no user is signed in)
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_COMMITTER_NAME: ${GITHUB_COMMITTER_NAME:-PlutoGIT Bot}
+      GITHUB_COMMITTER_EMAIL: ${GITHUB_COMMITTER_EMAIL:-plutogit@noreply.github.com}
+
+      # Point web at the server service over the internal Docker network
+      PLUTOGIT_SERVER_URL: http://server:3001
+      PLUTOGIT_API_KEY: ${API_SECRET}
+
+    depends_on:
+      server:
+        condition: service_healthy
+    networks:
+      - plutogit
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  plutogit:
+    driver: bridge

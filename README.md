@@ -703,6 +703,37 @@ The web dashboard (`web/`) is a Next.js application providing a GUI for all Plut
 
 ---
 
+### Docker (Recommended for self-hosting)
+
+Run the full PlutoGIT stack — REST API server + web dashboard + nginx — with one command.
+
+```bash
+# 1. Copy and fill in the env file
+cp .env.docker.example .env.docker
+# Set: GITHUB_TOKEN, API_SECRET, NEXTAUTH_SECRET,
+#      GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, NEXTAUTH_URL
+
+# 2. Build and start
+docker compose --env-file .env.docker up --build
+
+# Dashboard → http://localhost:3000
+# REST API  → http://localhost:3001
+```
+
+**Production with nginx (ports 80/443):**
+
+```bash
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.prod.yml \
+  --env-file .env.docker \
+  up -d --build
+```
+
+See `nginx/nginx.conf` for the HTTPS / Let's Encrypt config (all pre-written, just uncomment your domain).
+
+---
+
 ### Deploy to Vercel
 
 Vercel is the recommended hosting platform for the web dashboard.

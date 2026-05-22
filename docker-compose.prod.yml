@@ -1,0 +1,55 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PlutoGIT — Production overlay
+#
+# Adds an nginx reverse proxy in front of both services so only port 80/443
+# are exposed publicly.  The server and web containers are no longer directly
+# reachable from outside the Docker network.
+#
+# Usage (always combine with base file):
+#   docker compose \
+#     -f docker-compose.yml \
+#     -f docker-compose.prod.yml \
+#     --env-file .env.docker \
+#     up -d --build
+#
+# SSL:
+#   Option A — Let's Encrypt via Certbot (recommended):
+#     1. Run certbot once to obtain certs (see docs/deployment.md)
+#     2. Uncomment the SSL server block in nginx/nginx.conf
+#     3. Mount certs into the nginx container (volumes below)
+#
+#   Option B — Bring your own certs:
+#     Mount them at /etc/nginx/certs/ and update nginx/nginx.conf paths.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # Remove direct port exposure — only nginx is public
+  server:
+    ports: []
+
+  web:
+    ports: []
+
+  # ── nginx reverse proxy ─────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # Uncomment for Let's Encrypt:
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+      # - ./nginx/certbot/www:/var/www/certbot:ro
+    depends_on:
+      - server
+      - web
+    networks:
+      - plutogit
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
