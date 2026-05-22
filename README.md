@@ -673,7 +673,8 @@ That's it. Restart the dev server and you'll see the GitHub sign-in page at `htt
 | Scope | Reason |
 |-------|--------|
 | `repo` | Read/write all repositories (public + private) |
-| `read:org` | List organization memberships |
+| `read:org` | List org memberships and browse org repos |
+| `write:org` | Create repositories inside organizations (required when the org has OAuth App access restrictions enabled) |
 | `user:email` | Read email for commit identity |
 
 ### For Organization OAuth Apps

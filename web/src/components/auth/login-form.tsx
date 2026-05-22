@@ -36,9 +36,13 @@ export default function LoginForm() {
       </button>
 
       <p className="text-xs text-slate-600 text-center mt-4">
-        Requests scopes: <code className="text-slate-400 font-mono">repo</code>,{" "}
-        <code className="text-slate-400 font-mono">read:org</code>,{" "}
-        <code className="text-slate-400 font-mono">user:email</code>
+        Requests scopes:{" "}
+        {["repo", "read:org", "write:org", "user:email"].map((s, i, arr) => (
+          <span key={s}>
+            <code className="text-slate-400 font-mono">{s}</code>
+            {i < arr.length - 1 && <span className="text-slate-700">, </span>}
+          </span>
+        ))}
       </p>
     </div>
   );

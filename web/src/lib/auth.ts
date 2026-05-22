@@ -10,9 +10,14 @@ import GitHubProvider from "next-auth/providers/github";
  * used only as a fallback for headless / CLI deployments.
  *
  * Scopes requested:
- *   repo        — read/write public & private repositories
- *   read:org    — list organization memberships
+ *   repo        — read/write public & private repositories (required for push)
+ *   read:org    — list org memberships and org repos
+ *   write:org   — create repos inside orgs; required when the org has
+ *                 "OAuth App access restrictions" enabled
  *   user:email  — read primary email for commit identity
+ *
+ * Note: existing users who signed in before write:org was added will need
+ * to sign out and sign back in to grant the new scope.
  */
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -21,7 +26,7 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
       authorization: {
         params: {
-          scope: "repo read:org user:email",
+          scope: "repo read:org write:org user:email",
         },
       },
     }),

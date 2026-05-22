@@ -100,22 +100,39 @@ export function registerRepoTools(server: McpServer): void {
   // ── plutogit_create_repo ───────────────────────────────────────────────────
   server.tool(
     "plutogit_create_repo",
-    "Create a new GitHub repository under the authenticated user or an organization.",
+    [
+      "Create a new GitHub repository under the authenticated user or any organization they belong to.",
+      "Use the 'org' parameter to create under an organization (e.g. org: 'mycompany').",
+      "Always set auto_init: true so the repo has a default branch and bulk pushes work immediately.",
+      "Common gitignore_template values: Node, Python, Go, Rust, Java, Ruby, Swift, Kotlin.",
+      "Common license_template values: mit, apache-2.0, gpl-3.0, bsd-2-clause, unlicense.",
+    ].join(" "),
     {
-      name: z.string().describe("Repository name (alphanumeric, hyphens, underscores)"),
-      description: z.string().optional().describe("Short description of the repository"),
-      private: z.boolean().optional().default(false).describe("Set to true to make the repository private"),
+      name: z.string().describe("Repository name. Only letters, numbers, hyphens, underscores, and periods."),
+      description: z.string().optional().describe("Short description shown on the repository page"),
+      private: z.boolean().optional().default(false).describe("true = private repo, false = public repo"),
       org: z
         .string()
         .optional()
-        .describe("Create under this organization instead of the authenticated user. The token must have org write access."),
+        .describe(
+          "Organization login to create the repo under (e.g. 'mycompany'). " +
+          "Omit to create under the authenticated user's personal account. " +
+          "The token must have repo scope and you must be an org member with create-repo permission."
+        ),
       auto_init: z
         .boolean()
         .optional()
         .default(true)
-        .describe("Initialize repository with a README. Recommended to enable bulk pushes immediately."),
-      gitignore_template: z.string().optional().describe("Name of a .gitignore template, e.g. 'Node', 'Python'"),
-      license_template: z.string().optional().describe("SPDX license identifier, e.g. 'mit', 'apache-2.0'"),
+        .describe(
+          "Initialize with a README. Strongly recommended — without this the repo has no commits " +
+          "and plutogit_push_files will fail because there is no branch to push to."
+        ),
+      gitignore_template: z.string().optional().describe(
+        "Language .gitignore template name. Examples: Node, Python, Go, Rust, Java, Ruby, Swift, Kotlin, C++, C#, PHP, Terraform."
+      ),
+      license_template: z.string().optional().describe(
+        "SPDX license identifier. Examples: mit, apache-2.0, gpl-3.0, bsd-2-clause, bsd-3-clause, unlicense, agpl-3.0."
+      ),
     },
     async (args) => {
       const repoInfo = await createRepo({
@@ -184,7 +201,9 @@ export function registerRepoTools(server: McpServer): void {
   // ── plutogit_list_orgs ─────────────────────────────────────────────────────
   server.tool(
     "plutogit_list_orgs",
-    "List all GitHub organizations the authenticated user belongs to.",
+    "List all GitHub organizations the authenticated user belongs to. " +
+    "Call this first to discover available org logins before calling plutogit_create_repo with an org, " +
+    "or plutogit_list_org_repos to browse an org's repositories.",
     {},
     async () => {
       const orgs = await listOrgs();
