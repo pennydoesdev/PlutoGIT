@@ -1,0 +1,23 @@
+{
+  "name": "plutogit",
+  "version": "1.0.0",
+  "description": "Universal AI-to-GitHub connector — MCP server, REST API, and web dashboard for pushing files from any AI model to any GitHub repository.",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=server\" \"npm run dev --workspace=web\"",
+    "build": "npm run build --workspace=server && npm run build --workspace=web",
+    "start": "npm run start --workspace=server",
+    "lint": "npm run lint --workspace=server && npm run lint --workspace=web",
+    "install:all": "npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

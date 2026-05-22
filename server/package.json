@@ -1,0 +1,39 @@
+{
+  "name": "@plutogit/server",
+  "version": "1.0.0",
+  "description": "PlutoGIT MCP Server + REST API — push files from AI models to GitHub",
+  "main": "dist/index.js",
+  "bin": {
+    "plutogit-server": "dist/index.js",
+    "plutogit-mcp": "dist/mcp-stdio.js"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "dev:mcp": "tsx watch src/mcp-stdio.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "start:mcp": "node dist/mcp-stdio.js",
+    "lint": "eslint src/**/*.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@octokit/rest": "^21.0.2",
+    "@octokit/types": "^13.6.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.15.21",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "Place at ~/.cursor/mcp.json for global access, or .cursor/mcp.json in a project.",
+  "mcpServers": {
+    "plutogit": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/plutogit/server/dist/mcp-stdio.js"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_your_personal_access_token_here",
+        "GITHUB_COMMITTER_NAME": "Your Name",
+        "GITHUB_COMMITTER_EMAIL": "you@example.com"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "framework": "nextjs",
+  "regions": ["iad1"],
+  "env": {
+    "GITHUB_TOKEN": "@plutogit-github-token",
+    "GITHUB_COMMITTER_NAME": "@plutogit-committer-name",
+    "GITHUB_COMMITTER_EMAIL": "@plutogit-committer-email"
+  }
+}
